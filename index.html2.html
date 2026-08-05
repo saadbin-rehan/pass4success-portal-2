@@ -1,0 +1,411 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>pass4success — Rank Position Tracker</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Libre+Franklin:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@400;500;600&display=swap');
+
+  :root{
+    --bg:#F5F2EA; --paper:#FFFFFF; --ink:#1B2430; --ink-soft:#4A5261; --muted:#918B7B;
+    --line:#E1DACB; --accent:#2F6F5E; --accent-soft:#DCE8E3; --gold:#B8853A; --gold-soft:#F2E3C8;
+    --rose:#B15A4D; --rose-soft:#F3E1DB; --radius:2px;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{background:var(--bg);color:var(--ink);font-family:'Libre Franklin',sans-serif;-webkit-font-smoothing:antialiased;}
+  .wrap{max-width:1180px;margin:0 auto;padding:28px 24px 64px;}
+  .topline{height:4px;background:linear-gradient(90deg,var(--accent),var(--gold),var(--rose));margin:-28px -24px 28px;}
+  header.site{display:flex;justify-content:space-between;align-items:flex-end;border-bottom:2px solid var(--ink);padding-bottom:16px;margin-bottom:22px;flex-wrap:wrap;gap:12px;}
+  h1{font-size:26px;font-weight:800;margin:0 0 6px 0;letter-spacing:-0.01em;}
+  .brands{font-family:'IBM Plex Mono',monospace;font-size:11px;letter-spacing:0.09em;text-transform:uppercase;color:var(--muted);}
+  .snapshot-label{font-family:'IBM Plex Mono',monospace;font-size:11px;letter-spacing:0.09em;text-transform:uppercase;color:var(--accent);font-weight:600;}
+
+  .card{background:var(--paper);border:1px solid var(--line);border-radius:var(--radius);}
+  .section{padding:20px 22px;margin-bottom:18px;}
+  .section h2{font-size:14px;margin:0 0 14px 0;font-family:'IBM Plex Mono',monospace;letter-spacing:0.06em;text-transform:uppercase;color:var(--ink-soft);}
+  .label{font-family:'IBM Plex Mono',monospace;font-size:10.5px;letter-spacing:0.1em;text-transform:uppercase;color:var(--muted);margin-bottom:6px;display:block;font-weight:600;}
+
+  .form-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;align-items:end;}
+  .form-grid.two{grid-template-columns:1fr 1fr auto;}
+  input[type=text],input[type=number],input[type=date],select{
+    width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:var(--radius);
+    font-family:'IBM Plex Mono',monospace;font-size:13.5px;color:var(--ink);background:var(--bg);
+  }
+  select{font-family:'Libre Franklin',sans-serif;font-size:14px;appearance:none;
+    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%234A5261' stroke-width='2.5'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E");
+    background-repeat:no-repeat;background-position:right 10px center;padding-right:30px;}
+  input:focus,select:focus{outline:2px solid var(--accent);outline-offset:-1px;}
+  button{font-family:'Libre Franklin',sans-serif;font-weight:600;font-size:13.5px;border-radius:var(--radius);cursor:pointer;padding:10px 18px;border:1px solid var(--ink);white-space:nowrap;}
+  .btn-primary{background:var(--ink);color:#fff;}
+  .btn-primary:hover{background:#000;}
+  .btn-secondary{background:var(--paper);color:var(--ink);}
+  .btn-secondary:hover{background:var(--bg);}
+  .btn-danger{background:var(--paper);color:var(--rose);border-color:var(--rose-soft);padding:5px 10px;font-size:12px;}
+  .btn-danger:hover{background:var(--rose-soft);}
+
+  .search-row{display:flex;gap:10px;}
+  .search-row input{flex:1;padding:12px 14px;font-size:15px;}
+  .match{margin-top:14px;background:var(--accent-soft);border-left:3px solid var(--accent);border-radius:var(--radius);padding:14px 16px;display:none;}
+  .match.show{display:block;}
+  .match-top{display:flex;justify-content:space-between;flex-wrap:wrap;gap:10px;margin-bottom:10px;}
+  .match-code{font-family:'IBM Plex Mono',monospace;font-weight:700;font-size:18px;}
+  .match-cat{display:inline-block;margin-left:10px;font-family:'IBM Plex Mono',monospace;font-size:11px;padding:3px 9px;border-radius:10px;background:var(--gold-soft);color:#8A5F1F;}
+  .match-stats{display:flex;gap:22px;font-size:13px;color:var(--ink-soft);flex-wrap:wrap;}
+  .match-stats b{color:var(--ink);font-size:15px;}
+  .match-empty{font-size:13px;color:var(--muted);font-family:'IBM Plex Mono',monospace;}
+  .kw-list{margin-top:12px;border-top:1px solid var(--line);padding-top:10px;}
+  .kw-row{display:flex;align-items:center;gap:14px;padding:6px 0;font-size:13.5px;}
+  .kw-name{flex:1;font-family:'IBM Plex Mono',monospace;color:var(--ink-soft);}
+  .kw-date{font-family:'IBM Plex Mono',monospace;font-size:11px;color:var(--muted);width:90px;text-align:right;}
+
+  .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:20px;}
+  .stat{background:var(--paper);border:1px solid var(--line);border-left:3px solid var(--accent);border-radius:var(--radius);padding:16px 18px;}
+  .stat .num{font-size:26px;font-weight:800;line-height:1;}
+  .stat .lbl{font-family:'IBM Plex Mono',monospace;font-size:10.5px;letter-spacing:0.08em;text-transform:uppercase;color:var(--muted);margin-top:8px;}
+
+  .filters{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:16px;}
+
+  table{width:100%;border-collapse:collapse;background:var(--paper);border:1px solid var(--line);}
+  thead th{background:var(--ink);color:#fff;text-align:left;padding:11px 13px;font-family:'IBM Plex Mono',monospace;font-size:10.5px;letter-spacing:0.06em;text-transform:uppercase;font-weight:600;white-space:nowrap;}
+  tbody tr{border-top:1px solid var(--line);}
+  tbody tr:hover{background:#FBFAF6;}
+  tbody td{padding:12px 13px;font-size:13.5px;vertical-align:middle;}
+  .code-cell{font-family:'IBM Plex Mono',monospace;font-weight:600;}
+  .pos{display:inline-block;font-family:'IBM Plex Mono',monospace;font-weight:600;font-size:12.5px;padding:3px 9px;border-radius:3px;min-width:22px;text-align:center;}
+  .pos-good{background:var(--accent-soft);color:#1F4E41;}
+  .pos-mid{background:var(--gold-soft);color:#8A5F1F;}
+  .pos-bad{background:var(--rose-soft);color:#8A3D2E;}
+  .pos-na{color:#C9C3B4;font-style:italic;font-family:'Libre Franklin',sans-serif;}
+  .cat-pill{display:inline-block;font-family:'IBM Plex Mono',monospace;font-size:11px;padding:3px 9px;border-radius:10px;background:var(--bg);border:1px solid var(--line);color:var(--ink-soft);}
+
+  .empty{padding:30px;text-align:center;color:var(--muted);font-family:'IBM Plex Mono',monospace;font-size:13px;}
+  .footnote{margin-top:12px;font-size:12px;color:var(--muted);font-family:'IBM Plex Mono',monospace;}
+  .status-msg{font-size:12px;font-family:'IBM Plex Mono',monospace;color:var(--accent);margin-top:8px;min-height:16px;}
+  .status-msg.error{color:var(--rose);}
+
+  @media(max-width:900px){
+    .form-grid{grid-template-columns:1fr 1fr;}
+    .filters{grid-template-columns:1fr 1fr;}
+    .stats{grid-template-columns:1fr 1fr;}
+    table{display:block;overflow-x:auto;}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="topline"></div>
+  <header class="site">
+    <div>
+      <h1>Rank Position Tracker</h1>
+      <div class="brands">pass4success.com</div>
+    </div>
+    <div class="snapshot-label" id="loadStatus">Loading…</div>
+  </header>
+
+  <!-- CODE LOOKUP -->
+  <div class="card section">
+    <h2>Code lookup</h2>
+    <div class="search-row">
+      <input type="text" id="searchInput" placeholder="e.g. AZ-104">
+      <button class="btn-primary" id="findBtn">Find</button>
+      <button class="btn-secondary" id="clearBtn">Clear</button>
+    </div>
+    <div class="match" id="matchBox"></div>
+  </div>
+
+  <!-- ADD CODE -->
+  <div class="card section">
+    <h2>Add a code</h2>
+    <div class="form-grid two">
+      <div>
+        <span class="label">Code</span>
+        <input type="text" id="newCode" placeholder="e.g. AZ-104">
+      </div>
+      <div>
+        <span class="label">Sales category</span>
+        <select id="newCategory">
+          <option>10+ Sales</option>
+          <option>5-9 Sales</option>
+          <option>2-4 Sales</option>
+          <option>1 Sale</option>
+        </select>
+      </div>
+      <button class="btn-primary" id="addCodeBtn">Add code</button>
+    </div>
+    <div class="status-msg" id="codeStatus"></div>
+  </div>
+
+  <!-- ADD KEYWORD POSITION -->
+  <div class="card section">
+    <h2>Log a keyword position</h2>
+    <div class="form-grid">
+      <div>
+        <span class="label">Code</span>
+        <select id="entryCode"></select>
+      </div>
+      <div>
+        <span class="label">Keyword</span>
+        <input type="text" id="entryKeyword" placeholder="e.g. az-104 dumps">
+      </div>
+      <div>
+        <span class="label">Google position</span>
+        <input type="number" id="entryGoogle" min="1" placeholder="e.g. 3">
+      </div>
+      <button class="btn-primary" id="addEntryBtn">Log position</button>
+    </div>
+    <div class="status-msg" id="entryStatus"></div>
+  </div>
+
+  <!-- STATS -->
+  <div class="stats" id="statsRow"></div>
+
+  <!-- FILTERS -->
+  <div class="filters">
+    <div>
+      <span class="label">Category</span>
+      <select id="f-category"><option value="">All categories</option></select>
+    </div>
+    <div>
+      <span class="label">Code</span>
+      <select id="f-code"><option value="">All codes</option></select>
+    </div>
+    <div>
+      <span class="label">Keyword contains</span>
+      <input type="text" id="f-keyword" placeholder="filter keyword…">
+    </div>
+  </div>
+
+  <table>
+    <thead>
+      <tr>
+        <th>Code</th><th>Category</th><th>Keyword</th><th>Google Pos.</th>
+        <th>Date</th><th></th>
+      </tr>
+    </thead>
+    <tbody id="tableBody"></tbody>
+  </table>
+  <div class="footnote">Google positions are logged manually for now — the same table can be filled automatically later once an auto-check is connected.</div>
+</div>
+
+<script>
+(function(){
+  const STORAGE_KEY = 'pass4success-tracker-data';
+  let codes = [];    // {id, code, category}
+  let entries = [];  // {id, codeId, keyword, google, date}
+  let nextCodeId = 1, nextEntryId = 1;
+
+  const $ = id => document.getElementById(id);
+  const loadStatus = $('loadStatus');
+
+  function todayStr(){ return new Date().toISOString().slice(0,10); }
+
+  async function loadData(){
+    try{
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if(raw){
+        const parsed = JSON.parse(raw);
+        codes = parsed.codes || [];
+        entries = parsed.entries || [];
+        nextCodeId = parsed.nextCodeId || (Math.max(0,...codes.map(c=>c.id))+1);
+        nextEntryId = parsed.nextEntryId || (Math.max(0,...entries.map(e=>e.id))+1);
+        loadStatus.textContent = 'Saved on this device';
+      } else {
+        codes = []; entries = [];
+        loadStatus.textContent = 'New tracker — start by adding a code';
+      }
+    }catch(e){
+      codes = []; entries = [];
+      loadStatus.textContent = 'Storage unavailable — changes are only in this session';
+    }
+    renderAll();
+  }
+
+  async function saveData(){
+    try{
+      localStorage.setItem(STORAGE_KEY, JSON.stringify({codes, entries, nextCodeId, nextEntryId}));
+      loadStatus.textContent = 'Saved on this device';
+    }catch(e){
+      loadStatus.textContent = 'Save failed — changes are only in this session';
+    }
+  }
+
+  function catRank(cat){
+    return {'10+ Sales':4,'5-9 Sales':3,'2-4 Sales':2,'1 Sale':1}[cat] || 0;
+  }
+
+  function posClass(p){
+    if(p === null || p === undefined) return 'pos-na';
+    if(p <= 10) return 'pos-good';
+    if(p <= 30) return 'pos-mid';
+    return 'pos-bad';
+  }
+
+  function refreshCodeSelects(){
+    const selEntry = $('entryCode');
+    const selFilterCode = $('f-code');
+    const selFilterCat = $('f-category');
+    const curEntry = selEntry.value, curFCode = selFilterCode.value, curFCat = selFilterCat.value;
+
+    selEntry.innerHTML = codes.length
+      ? codes.map(c=>`<option value="${c.id}">${c.code} — ${c.category}</option>`).join('')
+      : '<option value="">Add a code first</option>';
+    if(codes.some(c=>String(c.id)===curEntry)) selEntry.value = curEntry;
+
+    selFilterCode.innerHTML = '<option value="">All codes</option>' + codes.map(c=>`<option value="${c.id}">${c.code}</option>`).join('');
+    if(codes.some(c=>String(c.id)===curFCode)) selFilterCode.value = curFCode;
+
+    const cats = ['10+ Sales','5-9 Sales','2-4 Sales','1 Sale'];
+    selFilterCat.innerHTML = '<option value="">All categories</option>' + cats.map(c=>`<option value="${c}">${c}</option>`).join('');
+    selFilterCat.value = curFCat;
+  }
+
+  function applyFilters(){
+    const fCat = $('f-category').value;
+    const fCode = $('f-code').value;
+    const fKeyword = $('f-keyword').value.trim().toLowerCase();
+    return entries.filter(e=>{
+      const code = codes.find(c=>c.id===e.codeId);
+      if(!code) return false;
+      if(fCat && code.category !== fCat) return false;
+      if(fCode && String(code.id) !== fCode) return false;
+      if(fKeyword && !e.keyword.toLowerCase().includes(fKeyword)) return false;
+      return true;
+    });
+  }
+
+  function renderStats(filtered){
+    const trackedCodes = new Set(filtered.map(e=>e.codeId)).size;
+    const totalEntries = filtered.length;
+    const googlePositions = filtered.map(e=>e.google).filter(v=>v!==null && v!==undefined);
+    const top10 = googlePositions.filter(p=>p<=10).length;
+    const avg = googlePositions.length ? (googlePositions.reduce((a,b)=>a+b,0)/googlePositions.length).toFixed(1) : '—';
+    const stats = [
+      {num: codes.length, lbl:'Total codes'},
+      {num: trackedCodes, lbl:'Codes in this view'},
+      {num: top10, lbl:'Top-10 (Google)'},
+      {num: avg, lbl:'Avg Google position'},
+    ];
+    $('statsRow').innerHTML = stats.map(s=>`<div class="stat"><div class="num">${s.num}</div><div class="lbl">${s.lbl}</div></div>`).join('');
+  }
+
+  function renderTable(){
+    const filtered = applyFilters().sort((a,b)=> (a.date < b.date ? 1 : -1));
+    renderStats(filtered);
+    const body = $('tableBody');
+    if(filtered.length === 0){
+      body.innerHTML = `<tr><td colspan="6" class="empty">No positions logged yet for this filter. Add one above.</td></tr>`;
+      return;
+    }
+    body.innerHTML = filtered.map(e=>{
+      const code = codes.find(c=>c.id===e.codeId);
+      return `<tr>
+        <td class="code-cell">${code ? code.code : '—'}</td>
+        <td><span class="cat-pill">${code ? code.category : '—'}</span></td>
+        <td>${e.keyword}</td>
+        <td>${e.google!=null ? `<span class="pos ${posClass(e.google)}">${e.google}</span>` : '<span class="pos-na">n/a</span>'}</td>
+        <td>${e.date || '—'}</td>
+        <td><button class="btn-danger" data-del="${e.id}">Delete</button></td>
+      </tr>`;
+    }).join('');
+    body.querySelectorAll('[data-del]').forEach(btn=>{
+      btn.addEventListener('click', async ()=>{
+        entries = entries.filter(x=>x.id !== Number(btn.dataset.del));
+        await saveData();
+        renderAll();
+      });
+    });
+  }
+
+  function renderMatch(){
+    const q = $('searchInput').value.trim().toLowerCase();
+    const box = $('matchBox');
+    if(!q){ box.classList.remove('show'); box.innerHTML=''; return; }
+    const code = codes.find(c=>c.code.toLowerCase() === q) || codes.find(c=>c.code.toLowerCase().includes(q));
+    if(!code){
+      box.classList.add('show');
+      box.innerHTML = `<div class="match-empty">No matching code yet. Add "${$('searchInput').value}" above to start tracking it.</div>`;
+      return;
+    }
+    const codeEntries = entries.filter(e=>e.codeId === code.id)
+      .sort((a,b)=> (a.date < b.date ? 1 : -1));
+    const gPos = codeEntries.map(e=>e.google).filter(v=>v!=null);
+    const bestG = gPos.length ? Math.min(...gPos) : null;
+    const avgG = gPos.length ? (gPos.reduce((a,b)=>a+b,0)/gPos.length).toFixed(1) : null;
+
+    // latest position per unique keyword (most recent log wins)
+    const latestByKeyword = {};
+    codeEntries.forEach(e=>{
+      if(!latestByKeyword[e.keyword]) latestByKeyword[e.keyword] = e;
+    });
+    const keywordRows = Object.values(latestByKeyword).map(e=>
+      `<div class="kw-row">
+        <span class="kw-name">${e.keyword}</span>
+        ${e.google!=null ? `<span class="pos ${posClass(e.google)}">${e.google}</span>` : '<span class="pos-na">n/a</span>'}
+        <span class="kw-date">${e.date}</span>
+      </div>`
+    ).join('');
+
+    box.classList.add('show');
+    box.innerHTML = `
+      <div class="match-top">
+        <div><span class="match-code">${code.code}</span><span class="match-cat">${code.category}</span></div>
+      </div>
+      <div class="match-stats">
+        <div>Keywords tracked <b>${Object.keys(latestByKeyword).length}</b></div>
+        <div>Best Google position <b>${bestG ?? '—'}</b></div>
+        <div>Avg Google position <b>${avgG ?? '—'}</b></div>
+      </div>
+      <div class="kw-list">${keywordRows}</div>`;
+  }
+
+  function renderAll(){
+    refreshCodeSelects();
+    renderMatch();
+    renderTable();
+  }
+
+  // ---- events ----
+  $('addCodeBtn').addEventListener('click', async ()=>{
+    const codeVal = $('newCode').value.trim();
+    const cat = $('newCategory').value;
+    const statusEl = $('codeStatus');
+    if(!codeVal){ statusEl.textContent = 'Enter a code first.'; statusEl.classList.add('error'); return; }
+    if(codes.some(c=>c.code.toLowerCase() === codeVal.toLowerCase())){
+      statusEl.textContent = 'That code already exists.'; statusEl.classList.add('error'); return;
+    }
+    codes.push({id: nextCodeId++, code: codeVal, category: cat});
+    $('newCode').value = '';
+    statusEl.classList.remove('error');
+    statusEl.textContent = `Added ${codeVal}.`;
+    await saveData();
+    renderAll();
+  });
+
+  $('addEntryBtn').addEventListener('click', async ()=>{
+    const statusEl = $('entryStatus');
+    const codeId = Number($('entryCode').value);
+    const keyword = $('entryKeyword').value.trim();
+    if(!codeId){ statusEl.textContent = 'Add a code first.'; statusEl.classList.add('error'); return; }
+    if(!keyword){ statusEl.textContent = 'Enter a keyword.'; statusEl.classList.add('error'); return; }
+    const google = $('entryGoogle').value ? Number($('entryGoogle').value) : null;
+    entries.push({id: nextEntryId++, codeId, keyword, google, date: todayStr()});
+    $('entryKeyword').value = ''; $('entryGoogle').value='';
+    statusEl.classList.remove('error');
+    statusEl.textContent = 'Position logged.';
+    await saveData();
+    renderAll();
+  });
+
+  $('findBtn').addEventListener('click', renderMatch);
+  $('searchInput').addEventListener('keydown', e=>{ if(e.key==='Enter') renderMatch(); });
+  $('clearBtn').addEventListener('click', ()=>{ $('searchInput').value=''; renderMatch(); });
+  ['f-category','f-code'].forEach(id=> $(id).addEventListener('change', renderTable));
+  $('f-keyword').addEventListener('input', renderTable);
+
+  loadData();
+})();
+</script>
+</body>
+</html>
